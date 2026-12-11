@@ -9,7 +9,7 @@
   // ---------- photos ----------
   var PHOTOS = window.FARE_PHOTOS || {};
   var PHOTO_FOR = { uberx: 'uber', 'waymo-uber': 'waymo' };
-  var LOGOS = { uber: 1, lyft: 1, waymo: 1, tesla: 1, zoox: 1 };
+  var LOGOS = { uber: 1, lyft: 1, waymo: 1, tesla: 1, zoox: 1, alto: 1 };
   function slug(s) { return s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
   (function () {
     var ul = $('photo-credits');
@@ -279,14 +279,14 @@
     var list = $('list'); list.innerHTML = '';
     rows.forEach(function (x) {
       var li = document.createElement('li');
-      var el = document.createElement(x.link ? 'a' : 'div');
+      var el = document.createElement('div');
+      var isLive = x.live != null;
       el.className = 'ride' + (x.off ? ' off' : '') + (x === rows[0] && !x.off ? ' best' : '');
       var pk = PHOTO_FOR[x.s.id] || x.s.id, pic;
       if (LOGOS[pk]) { pic = document.createElement('img'); pic.src = 'img/logo-' + pk + '.png'; pic.alt = x.s.app + ' logo'; pic.className = 'pic logo'; }
       else if (PHOTOS[pk]) { pic = document.createElement('img'); pic.src = 'img/' + pk + '.jpg'; pic.alt = ''; pic.loading = 'lazy'; pic.className = 'pic'; }
-      else { pic = document.createElement('div'); pic.textContent = x.s.name.toLowerCase(); pic.className = 'pic word'; }
+      else { pic = document.createElement('div'); pic.textContent = x.s.name.charAt(0); pic.className = 'pic'; }
       el.appendChild(pic);
-      if (x.link) { el.href = x.link; el.target = '_blank'; el.rel = 'noopener'; }
       var name = document.createElement('div'); name.className = 'name'; name.textContent = x.s.name;
       function badge(cls, t) { var b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = t; name.appendChild(b); }
       if (x === cheapest) badge('cheap', 'Cheapest');
@@ -298,19 +298,80 @@
       if (x.off) {
         price.textContent = '—'; sub.textContent = x.off;
       } else {
-        price.textContent = x.lo == null ? 'See app' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
+        if (isLive) {
+          price.textContent = '$' + x.live.toFixed(2);
+          var lv = document.createElement('span'); lv.className = 'livetag'; lv.textContent = 'Live price'; price.appendChild(lv);
+        } else {
+          price.textContent = x.lo == null ? 'See app' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
+          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = 'Estimate'; price.appendChild(es); }
+        }
         sub.textContent = x.s.note || '';
         time.textContent = x.total != null
           ? '~' + Math.round(x.total) + ' min · ' + Math.round(x.wait) + ' wait + ' + Math.round(x.rideMin) + ' ride'
           : 'Schedule varies';
       }
       el.appendChild(name); el.appendChild(price); el.appendChild(sub); el.appendChild(time);
-      var open = document.createElement('div'); open.className = 'open';
-      open.textContent = x.link ? (x.s.cta || 'See live price in ' + x.s.app) + ' →' : (x.s.cta || '');
-      if (open.textContent) el.appendChild(open);
+      if (!x.off) {
+        var acts = document.createElement('div'); acts.className = 'acts';
+        if (x.s.kind === 'transit') {
+          var tl = document.createElement('a'); tl.className = 'ghost'; tl.href = x.link; tl.target = '_blank'; tl.rel = 'noopener';
+          tl.textContent = 'See routes in Google Maps →'; acts.appendChild(tl);
+        } else {
+          var go = document.createElement(x.link ? 'a' : 'button');
+          go.className = 'getlive' + (isLive ? ' done' : '');
+          if (x.link) { go.href = x.link; go.target = '_blank'; go.rel = 'noopener'; } else go.type = 'button';
+          go.textContent = isLive ? 'Check again' : (x.link ? 'Get live price' : 'Enter price');
+          go.addEventListener('click', function () {
+            if (x.link) { state.pending = x.s.id; state.pendingAt = Date.now(); }
+            else askPrice(x.s.id);
+          });
+          acts.appendChild(go);
+          if (x.link) {
+            var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'ghost';
+            ed.textContent = isLive ? 'Edit' : 'Enter price';
+            ed.addEventListener('click', function () { askPrice(x.s.id); });
+            acts.appendChild(ed);
+          }
+        }
+        el.appendChild(acts);
+      }
       li.appendChild(el); list.appendChild(li);
     });
   }
+
+  // ---------- live price: open the app, then ask for the number on return ----------
+  function rowById(id) { return state.rows.filter(function (r) { return r.s.id === id; })[0]; }
+  function askPrice(id) {
+    var r = rowById(id); if (!r) return;
+    state.pending = null; state.asking = id;
+    $('a2hs').hidden = true;
+    $('live-title').textContent = 'What price did ' + r.s.app.replace(/^the /, '') + ' show?';
+    var pk = PHOTO_FOR[id] || id, img = $('live-logo');
+    if (LOGOS[pk]) { img.src = 'img/logo-' + pk + '.png'; img.hidden = false; } else img.hidden = true;
+    var inp = $('live-input'); inp.value = r.live != null ? r.live.toFixed(2) : '';
+    $('live-err').textContent = '';
+    $('live').hidden = false; $('live-back').hidden = false;
+    setTimeout(function () { inp.focus(); }, 50);
+  }
+  function closeAsk() { $('live').hidden = true; $('live-back').hidden = true; state.asking = null; }
+  $('live-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = parseFloat($('live-input').value.replace(/[^0-9.]/g, ''));
+    if (!(v > 0 && v < 2000)) { $('live-err').textContent = 'Enter the price in dollars, like 18.45'; return; }
+    var r = rowById(state.asking);
+    if (r) { r.live = v; r.mid = v; r.lo = r.hi = v; }
+    closeAsk(); render();
+  });
+  $('live-skip').addEventListener('click', closeAsk);
+  $('live-back').addEventListener('click', closeAsk);
+  function cameBack() {
+    if (document.visibilityState !== 'visible' || !state.pending || !$('live').hidden) return;
+    if (Date.now() - state.pendingAt < 1200) return; // ignore the flicker as the other app opens
+    askPrice(state.pending);
+  }
+  document.addEventListener('visibilitychange', cameBack);
+  window.addEventListener('focus', cameBack);
+  window.addEventListener('pageshow', cameBack);
 
   document.querySelectorAll('.sort button').forEach(function (b) {
     b.addEventListener('click', function () {

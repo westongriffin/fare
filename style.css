@@ -89,14 +89,11 @@ a.ride:active { transform: scale(.99); }
 .ride.best { border-color: var(--teal); box-shadow: 0 8px 22px rgba(0,184,159,.20); }
 .ride .pic { grid-row: 1 / span 3; width: 84px; height: 84px; border-radius: 14px; object-fit: cover; background: var(--grad); display: grid; place-items: center; color: #fff; font-size: 34px; font-weight: 800; }
 .ride .pic.logo { object-fit: contain; background: #fff; border: 1px solid var(--line); padding: 10px; }
-.ride .pic.word { font-size: 20px; letter-spacing: -0.02em; background: #1f1a33; }
 .ride .name { font-weight: 800; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ride .sub { color: var(--dim); font-size: 13px; grid-column: 2 / -1; }
 .ride .price { font-weight: 800; font-size: 20px; text-align: right; white-space: nowrap; }
 .ride .time { color: var(--dim); font-size: 13px; grid-column: 2 / -1; }
-.ride .open { grid-column: 2 / -1; font-size: 13px; font-weight: 700; color: var(--pink); }
 .ride.off { opacity: .55; }
-.ride.off .open { color: var(--dim); }
 .badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 999px; }
 .badge.cheap { background: var(--teal); color: #fff; }
 .badge.fast { background: var(--blue); color: #fff; }
@@ -129,3 +126,27 @@ footer strong { color: var(--text); }
 #a2hs li svg { color: var(--blue); }
 #a2hs li small { color: var(--dim); }
 #a2hs .n { width: 26px; height: 26px; border-radius: 50%; background: var(--grad); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+
+/* live price */
+.hint { margin: 0 4px 12px; color: var(--dim); font-size: 14px; }
+.ride .price { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.esttag, .livetag { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.esttag { color: var(--dim); }
+.livetag { color: #fff; background: var(--teal); padding: 2px 7px; border-radius: 999px; margin-top: 3px; }
+.acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+.getlive { display: inline-block; border: 0; border-radius: 999px; padding: 9px 16px; background: var(--grad); color: #fff; font-size: 14px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 4px 12px rgba(255,45,135,.28); }
+.getlive.done { background: #fff; color: var(--pink); box-shadow: none; border: 2px solid var(--pink); padding: 7px 14px; }
+.ghost { border: 0; background: none; padding: 6px 2px; color: var(--dim); font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+a.ghost { color: var(--pink); text-decoration: none; }
+#live-back { position: fixed; inset: 0; z-index: 30; background: rgba(31,26,51,.45); }
+#live { position: fixed; z-index: 31; left: 12px; right: 12px; top: 18vh; max-width: 420px; margin: 0 auto; background: #fff; border-radius: 24px; padding: 20px; box-shadow: 0 24px 70px rgba(31,26,51,.4); animation: rise .25s ease-out; }
+.live-head { display: flex; align-items: center; gap: 12px; font-size: 19px; }
+.live-head img { width: 56px; height: 56px; object-fit: contain; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.live-row { display: flex; align-items: center; gap: 8px; margin-top: 16px; border: 2px solid var(--hot); border-radius: 16px; padding: 6px 16px; }
+.live-row span { font-size: 30px; font-weight: 800; color: var(--dim); }
+.live-row input { border: 0 !important; background: none !important; padding: 8px 0 !important; font-size: 34px !important; font-weight: 800; width: 100%; }
+#live-err { min-height: 18px; margin: 6px 4px 0; color: #c2410c; font-size: 13px; font-weight: 600; }
+.live-btns { display: flex; gap: 10px; margin-top: 8px; }
+.live-btns button { flex: 1; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; }
+#live-skip { background: #fff; border: 2px solid var(--line); color: var(--dim); flex: 0 0 auto; padding: 14px 22px; }
+#live-save { background: var(--grad); border: 0; color: #fff; }

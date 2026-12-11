@@ -53,17 +53,28 @@
       <button type="button" role="tab" data-sort="price" aria-selected="true">Cheapest</button>
       <button type="button" role="tab" data-sort="time" aria-selected="false">Fastest</button>
     </div>
+    <p class="hint">Tap <b>Get live price</b> to open that app with your trip filled in. When you come back, Fare asks what it showed and re-ranks with real prices.</p>
     <ol id="list"></ol>
     <p class="note" id="note"></p>
   </section>
 
   <footer>
-    <p>Prices are <strong>estimates</strong> from published rate cards and typical pricing, not live quotes — Uber, Lyft and Waymo don't offer public price feeds. Tap a ride to see the real price in its app. Surge and demand pricing can push fares higher.</p>
+    <p>Prices are <strong>estimates</strong> from published rate cards and typical pricing, not live quotes — Uber, Lyft and Waymo don't offer public price feeds. Use Get live price to check the real price in each app. Surge and demand pricing can push fares higher.</p>
     <p class="credit"><span id="credit-places">Places © OpenStreetMap contributors via Photon</span> · Routing by OSRM · <span id="data-date"></span></p>
     <details class="credit"><summary>Photo credits</summary><ul id="photo-credits"></ul></details>
     <p class="credit">Fare is independent and not affiliated with Uber, Lyft, Waymo, Tesla, Zoox or Alto. Logos belong to their owners and are shown only to identify each service.</p>
   </footer>
 </main>
+
+<div id="live-back" hidden></div>
+<div id="live" hidden role="dialog" aria-labelledby="live-title">
+  <form id="live-form">
+    <div class="live-head"><img id="live-logo" alt="" hidden><strong id="live-title"></strong></div>
+    <div class="live-row"><span>$</span><input id="live-input" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Price in dollars"></div>
+    <p id="live-err" role="alert"></p>
+    <div class="live-btns"><button type="button" id="live-skip">Skip</button><button type="submit" id="live-save">Update price</button></div>
+  </form>
+</div>
 
 <div id="a2hs" hidden role="dialog" aria-label="Add Fare to your Home Screen">
   <button type="button" id="a2hs-close" aria-label="Close">×</button>
