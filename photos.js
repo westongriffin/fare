@@ -1,4 +1,4 @@
-/* Photo credits — all from Wikimedia Commons, used under the listed licence. */
+/* Photo credits: all from Wikimedia Commons, used under the listed licence. */
 window.FARE_PHOTOS = {
  "hero": {
   "by": "Mavencostseg",

@@ -16,7 +16,7 @@
     Object.keys(PHOTOS).forEach(function (k) {
       var p = PHOTOS[k], li = document.createElement('li'), l = document.createElement('a');
       l.href = p.page; l.target = '_blank'; l.rel = 'noopener';
-      l.textContent = k.replace(/^city-/, '').replace(/-/g, ' ') + ' — ' + p.by + ' (' + p.lic + ')';
+      l.textContent = k.replace(/^city-/, '').replace(/-/g, ' ') + ': ' + p.by + ' (' + p.lic + ')';
       li.appendChild(l); ul.appendChild(li);
     });
   })();
@@ -134,7 +134,7 @@
       input.value = it.sub ? it.title + ', ' + it.sub : it.title;
       close();
       function set(p) {
-        if (!p) { status('Couldn\'t look up that place — try another.', true); return; }
+        if (!p) { status('Couldn\'t look up that place. Try another.', true); return; }
         state[key] = { lat: p.lat, lon: p.lon, label: it.title };
         ready();
       }
@@ -195,7 +195,7 @@
     3: 'Finding your location took too long. Try again, or type a pickup address.'
   };
   function locate(silent) {
-    if (!navigator.geolocation) { if (!silent) status('Location isn\'t available in this browser — type a pickup address.', true); return; }
+    if (!navigator.geolocation) { if (!silent) status('Location isn\'t available in this browser. Type a pickup address.', true); return; }
     var btn = $('locate');
     if (btn.classList.contains('busy')) return;
     btn.classList.add('busy');
@@ -410,7 +410,7 @@
       var sub = document.createElement('div'); sub.className = 'sub';
       var time = document.createElement('div'); time.className = 'time';
       if (x.off) {
-        price.textContent = '—'; sub.textContent = x.off;
+        price.textContent = 'N/A'; sub.textContent = x.off;
       } else {
         if (isLive) {
           price.textContent = '$' + x.live.toFixed(2);
@@ -537,13 +537,13 @@
   function feedbackRow(t) {
     var row = document.createElement('div'); row.className = 'fb';
     function say(text) { row.innerHTML = ''; var s = document.createElement('span'); s.className = 'fb-done'; s.textContent = text; row.appendChild(s); }
-    if (t.fb) { say('Thanks — noted ' + (t.fb.dir > 0 ? 'you paid more' : t.fb.dir < 0 ? 'you paid less' : 'the price was about right') + ' on ' + t.fb.name + '.'); return row; }
+    if (t.fb) { say('Thanks, noted ' + (t.fb.dir > 0 ? 'you paid more' : t.fb.dir < 0 ? 'you paid less' : 'the price was about right') + ' on ' + t.fb.name + '.'); return row; }
     var q = document.createElement('span'); q.className = 'fb-q'; q.textContent = 'Took this ride? You paid:';
     row.appendChild(q);
     function ask(dir) {
       row.innerHTML = '';
       var q2 = document.createElement('span'); q2.className = 'fb-q';
-      q2.textContent = (dir > 0 ? 'More' : dir < 0 ? 'Less' : 'About the same') + ' than shown — on which ride?';
+      q2.textContent = (dir > 0 ? 'More' : dir < 0 ? 'Less' : 'About the same') + ' than shown. On which ride?';
       row.appendChild(q2);
       t.opts.forEach(function (o) {
         var c = document.createElement('button'); c.type = 'button'; c.className = 'fb-chip'; c.textContent = o.name + ' ' + o.price;
@@ -551,7 +551,7 @@
           vote(t.metro, o.id, dir, t.miles);
           var h = loadHist(); h.forEach(function (x) { if (x.key === t.key) x.fb = { dir: dir, name: o.name }; }); saveHist(h);
           t.fb = { dir: dir, name: o.name };
-          say('Thanks — that helps tune ' + o.name + ' prices.');
+          say('Thanks, that helps tune ' + o.name + ' prices.');
         });
         row.appendChild(c);
       });

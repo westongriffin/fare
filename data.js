@@ -1,4 +1,4 @@
-/* Fare data — rate cards and service areas.
+/* Fare data: rate cards and service areas.
  *
  * None of this is live. Uber, Lyft and Waymo have no public price feed, so:
  *  - UberX / Lyft numbers are third-party planning rate cards (RideWise, Sept 2026),
@@ -39,7 +39,7 @@
       rate: r, mult: opts.rate ? 1 : WAYMO_K, wait: 8, slow: 1.2,
       note: opts.note || 'No freeways right now, so longer trips run slower' };
     if (opts.areas) s.areas = areas(opts.areas);
-    else s.note = 'Limited service area — check coverage in the app';
+    else s.note = 'Limited service area. Check coverage in the app';
     return s;
   }
   function waymoViaUber(u, a) {
@@ -50,7 +50,7 @@
   function tesla(u, a) {
     var s = { id: 'tesla', name: 'Tesla Robotaxi', app: 'the Robotaxi app', url: TESLA_URL, driverless: true,
       rate: rate([u[0], u[1], u[2], u[3], 4.5]), mult: TESLA_K, wait: 9, note: 'No airport pickups' };
-    if (a) s.areas = areas(a); else s.note = 'Limited service area, no airports — check the app';
+    if (a) s.areas = areas(a); else s.note = 'Limited service area, no airports. Check the app';
     return s;
   }
   // Zoox publishes no rates. Modelled at ~20% over UberX: it targets the "comfort" tier, and the one
