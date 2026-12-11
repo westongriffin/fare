@@ -450,7 +450,7 @@
     if (!(v > 0 && v < 2000)) { $('live-err').textContent = 'Enter the price in dollars, like 18.45'; return; }
     var r = rowById(state.asking);
     if (r) { r.live = v; r.mid = v; r.lo = r.hi = v; report(r); }
-    closeAsk(); render();
+    closeAsk(); render(); rememberTrip();
   });
   $('live-skip').addEventListener('click', closeAsk);
   $('live-back').addEventListener('click', closeAsk);
@@ -462,6 +462,49 @@
   document.addEventListener('visibilitychange', cameBack);
   window.addEventListener('focus', cameBack);
   window.addEventListener('pageshow', cameBack);
+
+  // ---------- history: recent comparisons, kept on this device only ----------
+  var HKEY = 'fare-history', HMAX = 12;
+  function loadHist() { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch (e) { return []; } }
+  function saveHist(h) { try { localStorage.setItem(HKEY, JSON.stringify(h.slice(0, HMAX))); } catch (e) {} }
+  function tripKey(a, b) { return [a.lat, a.lon, b.lat, b.lon].map(function (n) { return n.toFixed(3); }).join(','); }
+  function priceText(x) { return x.live != null ? '$' + x.live.toFixed(2) : (x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1)); }
+  function bestOf() {
+    var c = state.rows.filter(function (x) { return !x.off && x.mid != null && x.s.kind !== 'transit'; })
+      .sort(function (x, y) { return x.mid - y.mid; })[0];
+    return c ? { name: c.s.name, price: priceText(c), live: c.live != null } : null;
+  }
+  function rememberTrip() {
+    if (!state.trip || !state.from || !state.to) return;
+    var key = tripKey(state.from, state.to), h = loadHist().filter(function (t) { return t.key !== key; });
+    function spot(p, id) { return { lat: p.lat, lon: p.lon, label: p.label, text: $(id).value }; }
+    h.unshift({ key: key, ts: Date.now(), miles: Math.round(state.trip.miles * 10) / 10, from: spot(state.from, 'from'), to: spot(state.to, 'to'), best: bestOf() });
+    saveHist(h); drawHist();
+  }
+  function drawHist() {
+    var h = loadHist(), box = $('history'), ul = $('history-list');
+    box.hidden = !h.length; ul.innerHTML = '';
+    h.forEach(function (t) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      var top = document.createElement('strong'); top.textContent = t.from.label + ' → ' + t.to.label;
+      var sub = document.createElement('span');
+      var when = new Date(t.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      sub.textContent = when + ' · ' + t.miles + ' mi' + (t.best ? ' · cheapest ' + t.best.name + ' ' + t.best.price + (t.best.live ? ' (live)' : '') : '');
+      b.appendChild(top); b.appendChild(sub);
+      b.addEventListener('click', function () {
+        state.from = { lat: t.from.lat, lon: t.from.lon, label: t.from.label };
+        state.to = { lat: t.to.lat, lon: t.to.lon, label: t.to.label };
+        $('from').value = t.from.text || t.from.label; $('to').value = t.to.text || t.to.label;
+        ready();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        $('go').click();
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  $('history-clear').addEventListener('click', function () { saveHist([]); drawHist(); });
+  drawHist();
 
   document.querySelectorAll('.sort button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -497,7 +540,7 @@
       if (r.approx) notes.push('Routing was unavailable, so distance and time are rough straight-line estimates.');
       $('note').textContent = notes.join(' ');
       $('results').hidden = false;
-      render(); status(''); ready();
+      render(); status(''); ready(); rememberTrip();
       $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });

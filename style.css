@@ -159,3 +159,15 @@ a.ghost { color: var(--pink); text-decoration: none; }
 /* arrow from the helper down to Safari's menu button, left of the address */
 .a2hs-arrow { position: absolute; left: calc(26vw - 26px); bottom: -24px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 20px solid var(--hot); filter: drop-shadow(0 3px 4px rgba(31,26,51,.3)); animation: nudge 1s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(7px); } }
+
+/* recent trips */
+#history { margin-top: 28px; }
+.hist-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 8px; }
+.hist-head h2 { margin: 0; font-size: 18px; }
+#history-clear { border: 0; background: none; color: var(--dim); font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+#history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#history-list button { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; color: inherit; font: inherit; display: grid; gap: 2px; }
+#history-list button:active { transform: scale(.99); }
+#history-list strong { font-size: 15px; }
+#history-list span { color: var(--dim); font-size: 13px; }
+.hist-note { margin: 8px 4px 0; color: var(--dim); font-size: 12px; }
