@@ -75,9 +75,9 @@
 
   window.FARE_DATA = {
     updated: 'December 2026',
-    // Paste a Google Maps API key (Places API (New) + Maps JavaScript API enabled, restricted to
-    // this site's address) to switch the address boxes to Google autocomplete. Empty = OpenStreetMap.
-    googleKey: '',
+    // Google Maps browser key for address autocomplete. It is public by design: it only works from
+    // https://fare.wes-griffin.com and only for Maps JavaScript + Places API (New). Empty = OpenStreetMap.
+    googleKey: 'AIzaSyA0ETQLCk4c4GoTXpw8G9gfkTFR1rmszU8',
     metros: [
       metro('San Francisco Bay Area', 37.60, -122.20, SF_U, [2.00, 1.50, 0.28, 2.50, 7.25], [4.15, 3.25, 0.65], ['Transit (Muni / BART)', 2.85],
         [waymo(SF_U, { areas: [[37.76, -122.44, 7], [37.62, -122.40, 8], [37.47, -122.21, 8], [37.34, -121.92, 11]] })],

@@ -5,40 +5,15 @@ window.FARE_PHOTOS = {
   "lic": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Avenue_With_Traffic_and_Distant_Skyline_at_Dusk_in_Prospect_Heights,_Brooklyn,_New_York_City_(MV-NYC-0114).jpg"
  },
- "waymo": {
-  "by": "Dllu",
-  "lic": "CC BY 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Waymo_Jaguar_I-Pace_in_San_Francisco_2023_dllu.jpg"
- },
- "zoox": {
-  "by": "9yz",
-  "lic": "CC BY 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Zoox_Autonomous_Robotaxi_-_San_Francisco_May_2025_(1).jpg"
- },
  "taxi": {
   "by": "S5A-0043",
   "lic": "CC BY 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:(USA-New_York)_NYC_Medallion_Cab_Toyota_RAV4_NY-Taxi-Y202490C_2024-06-15.jpg"
  },
- "lyft": {
-  "by": "Tony Webster",
-  "lic": "CC BY-SA 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Lyft_Car_Waiting_in_Alley_-_Pittsburgh_(48171642852).jpg"
- },
- "uber": {
-  "by": "Raysonho @ Open Grid Scheduler / Scalabl",
-  "lic": "CC0",
-  "page": "https://commons.wikimedia.org/wiki/File:LyftUberCar.jpg"
- },
  "transit": {
   "by": "Visitor7",
   "lic": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:MAX_Gresham_City_Hall_Station.jpg"
- },
- "tesla": {
-  "by": "Dllu",
-  "lic": "CC BY-SA 4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Tesla_Cybercab_at_Santana_Row_side_view_dllu.jpg"
  },
  "city-san-francisco-bay-area": {
   "by": "Craig Howell",

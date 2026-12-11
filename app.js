@@ -9,6 +9,7 @@
   // ---------- photos ----------
   var PHOTOS = window.FARE_PHOTOS || {};
   var PHOTO_FOR = { uberx: 'uber', 'waymo-uber': 'waymo' };
+  var LOGOS = { uber: 1, lyft: 1, waymo: 1, tesla: 1, zoox: 1 };
   function slug(s) { return s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
   (function () {
     var ul = $('photo-credits');
@@ -281,9 +282,9 @@
       var el = document.createElement(x.link ? 'a' : 'div');
       el.className = 'ride' + (x.off ? ' off' : '') + (x === rows[0] && !x.off ? ' best' : '');
       var pk = PHOTO_FOR[x.s.id] || x.s.id, pic;
-      if (PHOTOS[pk]) { pic = document.createElement('img'); pic.src = 'img/' + pk + '.jpg'; pic.alt = ''; pic.loading = 'lazy'; }
-      else { pic = document.createElement('div'); pic.textContent = x.s.name.charAt(0); }
-      pic.className = 'pic';
+      if (LOGOS[pk]) { pic = document.createElement('img'); pic.src = 'img/logo-' + pk + '.png'; pic.alt = x.s.app + ' logo'; pic.className = 'pic logo'; }
+      else if (PHOTOS[pk]) { pic = document.createElement('img'); pic.src = 'img/' + pk + '.jpg'; pic.alt = ''; pic.loading = 'lazy'; pic.className = 'pic'; }
+      else { pic = document.createElement('div'); pic.textContent = x.s.name.toLowerCase(); pic.className = 'pic word'; }
       el.appendChild(pic);
       if (x.link) { el.href = x.link; el.target = '_blank'; el.rel = 'noopener'; }
       var name = document.createElement('div'); name.className = 'name'; name.textContent = x.s.name;

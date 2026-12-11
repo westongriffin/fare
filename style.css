@@ -88,6 +88,8 @@ input[type=text]:focus { border-color: var(--hot); background: #fff; }
 a.ride:active { transform: scale(.99); }
 .ride.best { border-color: var(--teal); box-shadow: 0 8px 22px rgba(0,184,159,.20); }
 .ride .pic { grid-row: 1 / span 3; width: 84px; height: 84px; border-radius: 14px; object-fit: cover; background: var(--grad); display: grid; place-items: center; color: #fff; font-size: 34px; font-weight: 800; }
+.ride .pic.logo { object-fit: contain; background: #fff; border: 1px solid var(--line); padding: 10px; }
+.ride .pic.word { font-size: 20px; letter-spacing: -0.02em; background: #1f1a33; }
 .ride .name { font-weight: 800; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ride .sub { color: var(--dim); font-size: 13px; grid-column: 2 / -1; }
 .ride .price { font-weight: 800; font-size: 20px; text-align: right; white-space: nowrap; }
