@@ -173,19 +173,43 @@
   function status(msg, err) { var s = $('status'); s.textContent = msg || ''; s.className = err ? 'error' : ''; }
 
   // ---------- my location ----------
+  function nameSpot(p) { // turn coordinates into a street address for display; keeps working if it fails
+    fetch('https://photon.komoot.io/reverse?lang=en&lat=' + p.lat + '&lon=' + p.lon)
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var f = j.features && j.features[0]; if (!f || state.from !== p) return;
+        var l = labelOf(f);
+        p.label = l.title;
+        $('from').value = 'Current location · ' + l.title;
+      }).catch(function () {});
+  }
+  var GEO_HELP = {
+    1: 'Location is blocked for this site. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App, then reload. Or type a pickup address.',
+    2: 'Your device couldn\'t find its location right now. Try again, or type a pickup address.',
+    3: 'Finding your location took too long. Try again, or type a pickup address.'
+  };
   function locate(silent) {
     if (!navigator.geolocation) { if (!silent) status('Location isn\'t available in this browser — type a pickup address.', true); return; }
-    $('locate').classList.add('busy');
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      $('locate').classList.remove('busy');
+    var btn = $('locate');
+    if (btn.classList.contains('busy')) return;
+    btn.classList.add('busy');
+    if (!silent) status('Finding your location…');
+    function ok(pos) {
+      btn.classList.remove('busy');
       var p = { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'Current location' };
       state.here = p;
-      if (!state.from || !silent) { state.from = p; $('from').value = 'Current location'; ready(); }
+      if (!state.from || !silent) { state.from = p; $('from').value = 'Current location'; ready(); nameSpot(p); }
       status('');
-    }, function () {
-      $('locate').classList.remove('busy');
-      if (!silent) status('Couldn\'t get your location — type a pickup address instead.', true);
-    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    }
+    function fail(err) {
+      btn.classList.remove('busy');
+      if (!silent) status(GEO_HELP[err && err.code] || GEO_HELP[2], true);
+    }
+    // precise fix first; if that is slow or unavailable, accept a rougher or recent one
+    navigator.geolocation.getCurrentPosition(ok, function (err) {
+      if (err && err.code === 1) return fail(err);
+      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 });
   }
   $('locate').addEventListener('click', function () { locate(false); });
   if (navigator.permissions && navigator.permissions.query) {

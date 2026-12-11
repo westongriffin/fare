@@ -48,7 +48,8 @@ input[type=text]:focus { border-color: var(--hot); background: #fff; }
   width: 52px; border-radius: 14px; border: 2px solid var(--line);
   background: #fcf9ff; color: var(--blue); font-size: 22px; cursor: pointer;
 }
-#locate.busy { opacity: .5; }
+#locate.busy { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; transform: scale(.92); } }
 #go {
   margin-top: 6px; padding: 16px; border: 0; border-radius: 14px;
   background: var(--grad); color: #fff;
