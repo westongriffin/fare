@@ -32,16 +32,21 @@
 
   // ---------- iPhone "Add to Home Screen" helper (first visit only) ----------
   (function () {
+    if (!document.getElementById('a2hs')) return;
     var ua = navigator.userAgent;
     var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var installed = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    var seen = false;
-    try { seen = localStorage.getItem('fare-a2hs') === '1'; } catch (e) {}
-    if (!ios || installed || seen) return;
+    // Shows on every visit in Safari until Fare is opened from the Home Screen (the only thing a site
+    // can detect). The x hides it for the rest of this visit.
+    var closed = false;
+    try { closed = sessionStorage.getItem('fare-a2hs-closed') === '1'; } catch (e) {}
+    if (!ios || installed || closed) return;
     var box = $('a2hs');
-    setTimeout(function () { box.hidden = false; }, 1200);
-    try { localStorage.setItem('fare-a2hs', '1'); } catch (e) {}
-    $('a2hs-close').addEventListener('click', function () { box.hidden = true; });
+    setTimeout(function () { if ($('live').hidden) box.hidden = false; }, 1200);
+    $('a2hs-close').addEventListener('click', function () {
+      box.hidden = true;
+      try { sessionStorage.setItem('fare-a2hs-closed', '1'); } catch (e) {}
+    });
   })();
 
   // ---------- geo helpers ----------
@@ -185,7 +190,7 @@
       }).catch(function () {});
   }
   var GEO_HELP = {
-    1: 'Location is blocked for this site. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App, then reload. Or type a pickup address.',
+    1: 'Location is turned off for Fare. To fix on iPhone: (1) Settings → Privacy & Security → Location Services → Safari Websites → While Using the App. (2) Back here, tap the menu button in the address bar → Website Settings → Location → Allow. Then reload this page. Or just type a pickup address.',
     2: 'Your device couldn\'t find its location right now. Try again, or type a pickup address.',
     3: 'Finding your location took too long. Try again, or type a pickup address.'
   };
