@@ -419,6 +419,12 @@
           price.textContent = x.lo == null ? 'Varies' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
           if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : x.adjV ? 'Tuned by rider feedback' : (x.s.rough ? 'Rough estimate' : 'Estimate'); price.appendChild(es); }
         }
+        if (x.s.kind !== 'transit') { // correct the number right where it is shown
+          var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'ghost enter';
+          ed.textContent = isLive ? 'Edit price' : 'Enter price';
+          ed.addEventListener('click', function () { askPrice(x.s.id); });
+          price.appendChild(ed);
+        }
         sub.textContent = x.s.note || '';
         time.textContent = x.total != null
           ? '~' + Math.round(x.total) + ' min · ' + Math.round(x.wait) + ' wait + ' + Math.round(x.rideMin) + ' ride'
@@ -431,23 +437,16 @@
           var tl = document.createElement('a'); tl.className = 'ghost'; tl.href = x.link; tl.target = '_blank'; tl.rel = 'noopener';
           tl.textContent = 'See routes in Google Maps →'; acts.appendChild(tl);
         } else {
-          var go = document.createElement(x.link ? 'a' : 'button');
-          go.className = 'getlive' + (isLive ? ' done' : '');
-          if (x.link) { go.href = x.link; go.target = '_blank'; go.rel = 'noopener'; } else go.type = 'button';
-          go.textContent = isLive ? 'Check again' : (x.link ? 'Get live price' : 'Enter price');
-          go.addEventListener('click', function () {
-            if (x.link) { state.pending = x.s.id; state.pendingAt = Date.now(); }
-            else askPrice(x.s.id);
-          });
-          acts.appendChild(go);
           if (x.link) {
-            var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'ghost';
-            ed.textContent = isLive ? 'Edit' : 'Enter price';
-            ed.addEventListener('click', function () { askPrice(x.s.id); });
-            acts.appendChild(ed);
+            var go = document.createElement('a');
+            go.className = 'getlive' + (isLive ? ' done' : '');
+            go.href = x.link; go.target = '_blank'; go.rel = 'noopener';
+            go.textContent = isLive ? 'Check again' : 'Get live price';
+            go.addEventListener('click', function () { state.pending = x.s.id; state.pendingAt = Date.now(); });
+            acts.appendChild(go);
           }
         }
-        el.appendChild(acts);
+        if (acts.childNodes.length) el.appendChild(acts);
       }
       li.appendChild(el); list.appendChild(li);
     });

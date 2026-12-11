@@ -181,3 +181,5 @@ a.ghost { color: var(--pink); text-decoration: none; }
 .fb-btn.down { color: var(--teal); border-color: #bbf7d0; }
 .fb-btn.same { color: var(--dim); }
 .fb-chip { font-weight: 700; font-size: 13px; }
+
+.ride .price .enter { padding: 4px 0 0; font-size: 12px; }
