@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fare — compare Waymo, Uber, Lyft and more</title>
+<meta name="description" content="Enter where you're going and see which ride is likely cheapest and fastest: Waymo, Uber, Lyft and local options.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d12'/%3E%3Cpath d='M20 46V18h24v7H28v5h13v7H28v9z' fill='%237cf0b5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Fare</h1>
+    <p class="tag">Where to? See which ride is cheapest and fastest.</p>
+  </header>
+
+  <form id="trip" autocomplete="off">
+    <div class="field">
+      <label for="from">From</label>
+      <div class="inputwrap">
+        <input id="from" type="text" placeholder="Pickup address" aria-autocomplete="list" aria-controls="from-list">
+        <button type="button" id="locate" title="Use my location" aria-label="Use my location">◎</button>
+      </div>
+      <ul id="from-list" class="suggest" role="listbox" hidden></ul>
+    </div>
+    <div class="field">
+      <label for="to">To</label>
+      <div class="inputwrap">
+        <input id="to" type="text" placeholder="Destination" aria-autocomplete="list" aria-controls="to-list">
+      </div>
+      <ul id="to-list" class="suggest" role="listbox" hidden></ul>
+    </div>
+    <button id="go" type="submit" disabled>Compare rides</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section id="results" hidden>
+    <div class="trip-summary" id="summary"></div>
+    <div class="sort" role="tablist" aria-label="Sort by">
+      <button type="button" role="tab" data-sort="price" aria-selected="true">Cheapest</button>
+      <button type="button" role="tab" data-sort="time" aria-selected="false">Fastest</button>
+    </div>
+    <ol id="list"></ol>
+    <p class="note" id="note"></p>
+  </section>
+
+  <footer>
+    <p>Prices are <strong>estimates</strong> from published rate cards and typical pricing, not live quotes — Uber, Lyft and Waymo don't offer public price feeds. Tap a ride to see the real price in its app. Surge and demand pricing can push fares higher.</p>
+    <p class="credit">Places © OpenStreetMap contributors via Photon · Routing by OSRM · <span id="data-date"></span></p>
+  </footer>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
