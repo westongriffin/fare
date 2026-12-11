@@ -7,11 +7,13 @@
  *  - Waymo has no rate card; it is modelled as a premium over UberX (Obi measured
  *    about +13% vs Uber in SF), except Las Vegas where a formula has been reported.
  *  - Tesla Robotaxi is modelled from a Dec 2026 Austin fare sample (~25% under UberX).
+ *  - Zoox and Alto publish no rates; both are rough multiples of UberX (see their functions below).
  *  - Taxi numbers are regulator meter tariffs; transit is a typical single fare.
  *  - Service areas are rough circles (lat, lon, radius km), not the real polygons.
  */
 (function () {
-  var UBER_K = 1.2, LYFT_K = 1.12, WAYMO_K = UBER_K * 1.14, TESLA_K = UBER_K * 0.75;
+  var UBER_K = 1.2, LYFT_K = 1.12, WAYMO_K = UBER_K * 1.14, TESLA_K = UBER_K * 0.75,
+    ZOOX_K = UBER_K * 1.2, ALTO_K = UBER_K * 1.6;
   var WAYMO_URL = 'https://waymo.com/waymo-one/';
   var TESLA_URL = 'https://www.tesla.com/robotaxi';
 
@@ -51,13 +53,18 @@
     if (a) s.areas = areas(a); else s.note = 'Limited service area, no airports — check the app';
     return s;
   }
-  function seeApp(name, app, url, a, note) {
-    return { id: name.toLowerCase(), name: name, app: app, url: url, driverless: true, rate: null, wait: 8, areas: areas(a), note: note };
+  // Zoox publishes no rates. Modelled at ~20% over UberX: it targets the "comfort" tier, and the one
+  // launch-day sample found (Aug 2026) was about 12% over UberX.
+  function zoox(u, a, note) {
+    return { id: 'zoox', name: 'Zoox', app: 'the Zoox app', url: 'https://zoox.com/', driverless: true, rough: true,
+      rate: rate([u[0], u[1], u[2], u[3], u[4]]), mult: ZOOX_K, wait: 8, areas: areas(a), note: note };
   }
-
-  function alto() {
-    return { id: 'alto', name: 'Alto', app: 'the Alto app', url: 'https://www.ridealto.com/', rate: null, wait: 12,
-      note: 'Employee drivers in company SUVs; usually priced above UberX' };
+  // Alto publishes no rate card, only a $12 minimum; members pay 30% less. Press comparisons range from
+  // 30% to 100% over UberX, so the non-member price is modelled at ~60% over UberX. Alto says it does not surge.
+  function alto(u) {
+    return { id: 'alto', name: 'Alto', app: 'the Alto app', url: 'https://www.ridealto.com/', rough: true,
+      rate: rate([u[0], u[1], u[2], u[3], 0]), mult: ALTO_K, floor: 12, wait: 12, surges: false,
+      note: 'Non-member price; members pay about 30% less. Employee drivers, company SUVs' };
   }
 
   function metro(name, lat, lon, u, l, t, tr, extra, note) {
@@ -107,12 +114,12 @@
       metro('Denver', 39.74, -104.99, DEN_U, [1.35, 1.10, 0.20, 2.20, 5.75], [3.50, 2.80, 0.40], ['Transit (RTD)', 2.75],
         [waymo(DEN_U)], 'Waymo in Denver is still waitlist-only.'),
       metro('Dallas–Fort Worth', 32.80, -96.95, DAL_U, [1.25, 1.05, 0.18, 2.15, 5.50], [3.00, 2.80, 0.40], ['Transit (DART)', 3.00],
-        [waymo(DAL_U), tesla(DAL_U), alto()]),
+        [waymo(DAL_U), tesla(DAL_U), alto(DAL_U)]),
       metro('Houston', 29.76, -95.37, HOU_U, [1.22, 1.12, 0.18, 2.15, 5.45], [3.72, 2.97, 0.40], ['Transit (METRO)', 1.25],
-        [waymo(HOU_U, { areas: [[29.74, -95.38, 6.5]] }), tesla(HOU_U), alto()]),
+        [waymo(HOU_U, { areas: [[29.74, -95.38, 6.5]] }), tesla(HOU_U), alto(HOU_U)]),
       metro('Las Vegas', 36.14, -115.17, LAS_U, [1.48, 1.22, 0.23, 2.30, 6.25], [5.50, 3.34, 0.54], ['Transit (RTC bus)', 2.00],
         [waymo(LAS_U, { areas: [[36.12, -115.17, 4.5]], rate: [9.49, 1.23, 0.45, 0, 9.49], note: 'Waitlist-only for now' }),
-          seeApp('Zoox', 'the Zoox app', 'https://zoox.com/', [[36.13, -115.16, 5]], 'Fixed stops on the Strip and Downtown, 6am–3am; also matched through Uber')],
+          zoox(LAS_U, [[36.13, -115.16, 5]], 'Fixed stops on the Strip and Downtown, 6am–3am; also matched through Uber')],
         'Taxi fares here also carry a $3 card fee and 3% tax, not included.'),
       metro('San Diego', 32.75, -117.15, SD_U, [0.85, 1.08, 0.30, 4.15, 7.65], [4.00, 4.30, 0.57], ['Transit (MTS)', 2.50], [waymo(SD_U)]),
       metro('Nashville', 36.16, -86.78, NSH_U, [1.35, 1.10, 0.20, 2.15, 5.65], null, ['Transit (WeGo)', 2.00],

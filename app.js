@@ -30,7 +30,7 @@
     pre.src = src;
   }
 
-  // ---------- iPhone "Add to Home Screen" helper (first visit only) ----------
+  // ---------- iPhone "Add to Home Screen" helper (every Safari visit until installed) ----------
   (function () {
     if (!document.getElementById('a2hs')) return;
     var ua = navigator.userAgent;
@@ -344,6 +344,7 @@
     var f = s.rate;
     var base = Math.max(f.min || 0, f.base + f.perMile * r.miles + f.perMin * rideMin + (f.fee || 0));
     base *= (s.mult || 1);
+    if (s.floor) base = Math.max(base, s.floor);
     row.model = base; // our own formula, before any correction from riders' real prices
     if (adj && adj[s.id]) { base *= adj[s.id].factor; row.adjN = adj[s.id].n; }
     var up = s.surges === false ? 0.08 : demand(now);
@@ -391,8 +392,8 @@
           price.textContent = '$' + x.live.toFixed(2);
           var lv = document.createElement('span'); lv.className = 'livetag'; lv.textContent = 'Live price'; price.appendChild(lv);
         } else {
-          price.textContent = x.lo == null ? 'See app' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
-          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : 'Estimate'; price.appendChild(es); }
+          price.textContent = x.lo == null ? 'Varies' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
+          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : (x.s.rough ? 'Rough estimate' : 'Estimate'); price.appendChild(es); }
         }
         sub.textContent = x.s.note || '';
         time.textContent = x.total != null
