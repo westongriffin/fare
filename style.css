@@ -166,8 +166,18 @@ a.ghost { color: var(--pink); text-decoration: none; }
 .hist-head h2 { margin: 0; font-size: 18px; }
 #history-clear { border: 0; background: none; color: var(--dim); font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 #history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-#history-list button { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; color: inherit; font: inherit; display: grid; gap: 2px; }
-#history-list button:active { transform: scale(.99); }
+#history-list li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+#history-list li > button { width: 100%; text-align: left; background: none; border: 0; padding: 12px 14px; cursor: pointer; color: inherit; font: inherit; display: grid; gap: 2px; }
+#history-list li > button:active { background: #f6f0ff; }
 #history-list strong { font-size: 15px; }
 #history-list span { color: var(--dim); font-size: 13px; }
 .hist-note { margin: 8px 4px 0; color: var(--dim); font-size: 12px; }
+
+.fb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 14px 12px; border-top: 1px dashed var(--line); }
+.fb-q, .fb-done { color: var(--dim); font-size: 13px; width: 100%; }
+.fb-done { width: auto; }
+.fb-btn, .fb-chip { border-radius: 999px; border: 2px solid var(--line); background: #fff; padding: 7px 14px; font-size: 14px; font-weight: 800; cursor: pointer; color: var(--text); }
+.fb-btn.up { color: #c2410c; border-color: #fed7aa; }
+.fb-btn.down { color: var(--teal); border-color: #bbf7d0; }
+.fb-btn.same { color: var(--dim); }
+.fb-chip { font-weight: 700; font-size: 13px; }

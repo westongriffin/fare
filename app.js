@@ -296,28 +296,52 @@
   var FS = DATA.firebaseProject
     ? 'https://firestore.googleapis.com/v1/projects/' + DATA.firebaseProject + '/databases/(default)/documents/metros/' : null;
   function median(v) { v = v.slice().sort(function (x, y) { return x - y; }); var m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
-  function community(metroKey) {
-    if (!FS) return Promise.resolve({});
-    var q = { structuredQuery: { from: [{ collectionId: 'prices' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 300 } };
-    var load = fetch(FS + metroKey + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) })
+  function fsList(metroKey, coll) {
+    var q = { structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 300 } };
+    return fetch(FS + metroKey + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) })
       .then(function (r) { return r.json(); })
       .then(function (list) {
-        var by = {}, cutoff = Date.now() - 90 * 864e5, out = {};
-        (Array.isArray(list) ? list : []).forEach(function (x) {
-          var f = x.document && x.document.fields; if (!f || !f.s) return;
-          var num = function (k) { return f[k] ? Number(f[k].doubleValue != null ? f[k].doubleValue : f[k].integerValue) : NaN; };
-          var live = num('live'), model = num('model');
-          if (!(live > 0 && model > 0) || new Date(f.ts.timestampValue).getTime() < cutoff) return;
-          var id = f.s.stringValue; (by[id] = by[id] || []);
-          if (by[id].length < 40) by[id].push(live / model);
-        });
-        Object.keys(by).forEach(function (id) {
-          if (by[id].length >= 3) out[id] = { factor: Math.min(1.8, Math.max(0.6, median(by[id]))), n: by[id].length };
-        });
-        return out;
-      }).catch(function () { return {}; });
+        return (Array.isArray(list) ? list : []).map(function (x) { return x.document && x.document.fields; })
+          .filter(function (f) { return f && f.s && f.ts; });
+      }).catch(function () { return []; });
+  }
+  function fsNum(f, k) { return f[k] ? Number(f[k].doubleValue != null ? f[k].doubleValue : f[k].integerValue) : NaN; }
+  // Correction per service = (typical real price / our formula) x (a nudge from more/less feedback)
+  function community(metroKey) {
+    if (!FS) return Promise.resolve({});
+    var load = Promise.all([fsList(metroKey, 'prices'), fsList(metroKey, 'votes')]).then(function (res) {
+      var out = {}, ratios = {}, votes = {}, now = Date.now();
+      res[0].forEach(function (f) {
+        var live = fsNum(f, 'live'), model = fsNum(f, 'model');
+        if (!(live > 0 && model > 0) || new Date(f.ts.timestampValue).getTime() < now - 90 * 864e5) return;
+        var id = f.s.stringValue; ratios[id] = ratios[id] || [];
+        if (ratios[id].length < 40) ratios[id].push(live / model);
+      });
+      res[1].forEach(function (f) {
+        var dir = fsNum(f, 'dir');
+        if (!(dir >= -1 && dir <= 1) || new Date(f.ts.timestampValue).getTime() < now - 60 * 864e5) return;
+        var id = f.s.stringValue; votes[id] = votes[id] || [];
+        if (votes[id].length < 60) votes[id].push(dir);
+      });
+      Object.keys(ratios).forEach(function (id) {
+        if (ratios[id].length >= 3) out[id] = { factor: Math.min(1.8, Math.max(0.6, median(ratios[id]))), n: ratios[id].length, v: 0 };
+      });
+      Object.keys(votes).forEach(function (id) {
+        var v = votes[id]; if (v.length < 3) return;
+        var net = v.reduce(function (s, d) { return s + d; }, 0) / v.length; // -1 (all "less") .. +1 (all "more")
+        out[id] = out[id] || { factor: 1, n: 0, v: 0 };
+        out[id].factor *= 1 + 0.12 * net; out[id].v = v.length;
+      });
+      return out;
+    });
     var giveUp = new Promise(function (res) { setTimeout(function () { res({}); }, 2500); });
     return Promise.race([load, giveUp]);
+  }
+  function vote(metroKey, serviceId, dir, miles) {
+    if (!FS) return;
+    var body = { fields: { s: { stringValue: serviceId }, dir: { integerValue: String(dir) },
+      mi: { doubleValue: miles }, h: { integerValue: String(new Date().getHours()) }, ts: { timestampValue: new Date().toISOString() } } };
+    fetch(FS + metroKey + '/votes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {});
   }
   function report(row) {
     if (!FS || !state.trip || !row.model || row.reported === row.live) return;
@@ -346,7 +370,7 @@
     base *= (s.mult || 1);
     if (s.floor) base = Math.max(base, s.floor);
     row.model = base; // our own formula, before any correction from riders' real prices
-    if (adj && adj[s.id]) { base *= adj[s.id].factor; row.adjN = adj[s.id].n; }
+    if (adj && adj[s.id]) { base *= adj[s.id].factor; row.adjN = adj[s.id].n; row.adjV = adj[s.id].v; }
     var up = s.surges === false ? 0.08 : demand(now);
     row.lo = base * 0.92; row.hi = base * (1 + up); row.mid = base * (1 + up / 3);
     return row;
@@ -393,7 +417,7 @@
           var lv = document.createElement('span'); lv.className = 'livetag'; lv.textContent = 'Live price'; price.appendChild(lv);
         } else {
           price.textContent = x.lo == null ? 'Varies' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
-          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : (x.s.rough ? 'Rough estimate' : 'Estimate'); price.appendChild(es); }
+          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : x.adjV ? 'Tuned by rider feedback' : (x.s.rough ? 'Rough estimate' : 'Estimate'); price.appendChild(es); }
         }
         sub.textContent = x.s.note || '';
         time.textContent = x.total != null
@@ -478,7 +502,12 @@
     if (!state.trip || !state.from || !state.to) return;
     var key = tripKey(state.from, state.to), h = loadHist().filter(function (t) { return t.key !== key; });
     function spot(p, id) { return { lat: p.lat, lon: p.lon, label: p.label, text: $(id).value }; }
-    h.unshift({ key: key, ts: Date.now(), miles: Math.round(state.trip.miles * 10) / 10, from: spot(state.from, 'from'), to: spot(state.to, 'to'), best: bestOf() });
+    var old = loadHist().filter(function (t) { return t.key === key; })[0];
+    var opts = state.rows.filter(function (x) { return !x.off && x.mid != null && x.s.kind !== 'transit'; })
+      .map(function (x) { return { id: x.s.id, name: x.s.name, price: priceText(x) }; });
+    h.unshift({ key: key, ts: Date.now(), miles: Math.round(state.trip.miles * 10) / 10, metro: state.trip.metroKey,
+      from: spot(state.from, 'from'), to: spot(state.to, 'to'), best: bestOf(), opts: opts,
+      fb: old && Date.now() - old.ts < 12 * 36e5 ? old.fb : null });
     saveHist(h); drawHist();
   }
   function drawHist() {
@@ -500,8 +529,42 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
         $('go').click();
       });
-      li.appendChild(b); ul.appendChild(li);
+      li.appendChild(b);
+      if (t.opts && t.opts.length && t.metro) li.appendChild(feedbackRow(t));
+      ul.appendChild(li);
     });
+  }
+  // "Paid more or less than shown?" -> pick a direction, then which ride -> one anonymous vote
+  function feedbackRow(t) {
+    var row = document.createElement('div'); row.className = 'fb';
+    function say(text) { row.innerHTML = ''; var s = document.createElement('span'); s.className = 'fb-done'; s.textContent = text; row.appendChild(s); }
+    if (t.fb) { say('Thanks — noted ' + (t.fb.dir > 0 ? 'you paid more' : t.fb.dir < 0 ? 'you paid less' : 'the price was about right') + ' on ' + t.fb.name + '.'); return row; }
+    var q = document.createElement('span'); q.className = 'fb-q'; q.textContent = 'Took this ride? You paid:';
+    row.appendChild(q);
+    function ask(dir) {
+      row.innerHTML = '';
+      var q2 = document.createElement('span'); q2.className = 'fb-q';
+      q2.textContent = (dir > 0 ? 'More' : dir < 0 ? 'Less' : 'About the same') + ' than shown — on which ride?';
+      row.appendChild(q2);
+      t.opts.forEach(function (o) {
+        var c = document.createElement('button'); c.type = 'button'; c.className = 'fb-chip'; c.textContent = o.name + ' ' + o.price;
+        c.addEventListener('click', function () {
+          vote(t.metro, o.id, dir, t.miles);
+          var h = loadHist(); h.forEach(function (x) { if (x.key === t.key) x.fb = { dir: dir, name: o.name }; }); saveHist(h);
+          t.fb = { dir: dir, name: o.name };
+          say('Thanks — that helps tune ' + o.name + ' prices.');
+        });
+        row.appendChild(c);
+      });
+    }
+    [[1, '▲', 'More than shown'], [-1, '▼', 'Less than shown'], [0, '✓', 'About right']].forEach(function (d) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fb-btn' + (d[0] > 0 ? ' up' : d[0] < 0 ? ' down' : ' same');
+      btn.setAttribute('aria-label', d[2]); btn.title = d[2];
+      btn.textContent = d[1] + (d[0] > 0 ? ' More' : d[0] < 0 ? ' Less' : ' Same');
+      btn.addEventListener('click', function () { ask(d[0]); });
+      row.appendChild(btn);
+    });
+    return row;
   }
   $('history-clear').addEventListener('click', function () { saveHist([]); drawHist(); });
   drawHist();
