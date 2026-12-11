@@ -95,6 +95,7 @@
     gs.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(DATA.googleKey) + '&loading=async&v=weekly&callback=__fareGoogle';
     document.head.appendChild(gs);
     $('credit-places').textContent = 'Places by Google';
+    $('credit-route').textContent = 'Traffic and routing by Google';
   }
   function searchGoogle(q, cb) {
     if (!gToken) gToken = new gPlaces.AutocompleteSessionToken();
@@ -229,7 +230,7 @@
     if ((day === 5 || day === 6) && h >= 21 || (day === 6 || day === 0) && h < 3) return 0.4;
     return 0.12;
   }
-  function route(a, b) {
+  function routeOSM(a, b) {
     var url = 'https://router.project-osrm.org/route/v1/driving/' + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=false';
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.routes || !j.routes.length) throw new Error('no route');
@@ -239,6 +240,27 @@
       return { miles: miles, freeMin: miles / 28 * 60, approx: true };
     });
   }
+  // Google Routes with live traffic (one billed request per comparison); falls back to OSRM
+  function routeGoogle(a, b) {
+    function pt(p) { return { location: { latLng: { latitude: p.lat, longitude: p.lon } } }; }
+    var call = fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': DATA.googleKey, 'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters' },
+      body: JSON.stringify({ origin: pt(a), destination: pt(b), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE' })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var rt = j.routes && j.routes[0];
+      if (!rt || !rt.distanceMeters || !rt.duration) throw new Error('no route');
+      var live = parseFloat(rt.duration) / 60;
+      return { miles: rt.distanceMeters / 1609.34, freeMin: parseFloat(rt.staticDuration || rt.duration) / 60, liveMin: live, approx: false };
+    });
+    var slow = new Promise(function (res, rej) { setTimeout(function () { rej(new Error('slow')); }, 4000); });
+    return Promise.race([call, slow]);
+  }
+  function route(a, b) {
+    if (!DATA.googleKey) return routeOSM(a, b);
+    return routeGoogle(a, b).catch(function () { return routeOSM(a, b); });
+  }
+  function driveMin(r, now) { return r.liveMin != null ? r.liveMin : r.freeMin * trafficFactor(now); }
 
   // ---------- links ----------
   function q(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
@@ -308,8 +330,7 @@
       row.off = inAreas(a, s.areas) ? 'Destination looks outside its service area' : 'Pickup looks outside its service area';
       return row;
     }
-    var tf = trafficFactor(now);
-    var rideMin = r.freeMin * tf * (s.slow || 1);
+    var rideMin = driveMin(r, now) * (s.slow || 1);
     row.wait = s.wait;
     row.total = s.kind === 'transit' ? null : rideMin + s.wait;
     row.rideMin = rideMin;
@@ -463,7 +484,7 @@
       var strong = document.createElement('strong');
       strong.textContent = r.miles.toFixed(1) + ' mi';
       sm.appendChild(strong);
-      sm.appendChild(document.createTextNode(' to ' + b.label + ' · about ' + Math.round(r.freeMin * trafficFactor(now)) + ' min drive right now · ' + (metro ? metro.name : 'general US rates')));
+      sm.appendChild(document.createTextNode(' to ' + b.label + ' · about ' + Math.round(driveMin(r, now)) + ' min drive ' + (r.liveMin != null ? 'in current traffic' : 'right now') + ' · ' + (metro ? metro.name : 'general US rates')));
       var notes = [];
       if (!metro) notes.push('We don\'t have local rate cards for this area yet, so these use typical US rates.');
       else if (metro.note) notes.push(metro.note);
