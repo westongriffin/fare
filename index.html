@@ -61,6 +61,7 @@
   <footer>
     <div class="footlogo"><img src="img/icon-64.png?v=2" alt="">Fare</div>
     <p>Prices are <strong>estimates</strong> from published rate cards and typical pricing, not live quotes — Uber, Lyft and Waymo don't offer public price feeds. Use Get live price to check the real price in each app. Surge and demand pricing can push fares higher.</p>
+    <p>When you enter a real price, Fare saves it anonymously (city, service, price, trip miles and hour — never your addresses) so estimates improve for everyone.</p>
     <p class="credit"><span id="credit-places">Places © OpenStreetMap contributors via Photon</span> · Routing by OSRM · <span id="data-date"></span></p>
     <details class="credit"><summary>Photo credits</summary><ul id="photo-credits"></ul></details>
     <p class="credit">Fare is independent and not affiliated with Uber, Lyft, Waymo, Tesla, Zoox or Alto. Logos belong to their owners and are shown only to identify each service.</p>
@@ -79,11 +80,14 @@
 
 <div id="a2hs" hidden role="dialog" aria-label="Add Fare to your Home Screen">
   <button type="button" id="a2hs-close" aria-label="Close">×</button>
-  <div class="a2hs-head"><img src="img/icon-180.png?v=2" alt="" width="52" height="52"><div><strong>Put Fare on your Home Screen</strong><span>Opens like an app. Two taps:</span></div></div>
+  <div class="a2hs-head"><img src="img/icon-180.png?v=2" alt="" width="52" height="52"><div><strong>Put Fare on your Home Screen</strong><span>Opens like an app. Four quick taps:</span></div></div>
   <ol>
-    <li><span class="n">1</span> Tap <svg viewBox="0 0 24 24" width="22" height="22" aria-label="Share" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> <b>Share</b> in Safari's toolbar <small>(it may be under •••)</small></li>
-    <li><span class="n">2</span> Tap <b>Add to Home Screen</b></li>
+    <li><span class="n">1</span> Tap <svg viewBox="0 0 24 24" width="22" height="22" aria-label="menu" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg> in the address bar below</li>
+    <li><span class="n">2</span> Tap <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> <b>Share</b></li>
+    <li><span class="n">3</span> Tap <b>View More</b></li>
+    <li><span class="n">4</span> Tap <b>Add to Home Screen</b></li>
   </ol>
+  <div class="a2hs-arrow" aria-hidden="true"></div>
 </div>
 
 <script src="data.js"></script>

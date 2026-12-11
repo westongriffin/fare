@@ -1,0 +1,45 @@
+[debug] [2026-12-11T08:36:19.529Z] ----------------------------------------------------------------------
+[debug] [2026-12-11T08:36:19.530Z] Command:       /usr/local/bin/node /usr/local/bin/firebase projects:list
+[debug] [2026-12-11T08:36:19.530Z] CLI Version:   15.29.0
+[debug] [2026-12-11T08:36:19.530Z] Platform:      darwin
+[debug] [2026-12-11T08:36:19.530Z] Node Version:  v24.18.0
+[debug] [2026-12-11T08:36:19.531Z] Detected Agent: claude-code_2-1-345_agent
+[debug] [2026-12-11T08:36:19.531Z] Time:          Fri Dec 11 2026 02:36:19 GMT-0600 (Central Standard Time)
+[debug] [2026-12-11T08:36:19.531Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-11T08:36:19.536Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-12-11T08:36:19.546Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-11T08:36:19.546Z] > authorizing via signed-in user (Wes@wes-griffin.com)
+[debug] [2026-12-11T08:36:19.547Z] Checked if tokens are valid: false, expires at: 1796352080603
+[debug] [2026-12-11T08:36:19.547Z] Checked if tokens are valid: false, expires at: 1796352080603
+[debug] [2026-12-11T08:36:19.547Z] > refreshing access token with scopes: []
+[debug] [2026-12-11T08:36:19.548Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-11T08:36:19.548Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-11T08:36:19.652Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-12-11T08:36:19.652Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[debug] [2026-12-11T08:36:19.677Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 400
+[debug] [2026-12-11T08:36:19.677Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[error] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[error] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[debug] [2026-12-11T08:36:19.677Z] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[debug] [2026-12-11T08:36:19.678Z] FirebaseError: Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+    at invalidCredentialError (/usr/local/lib/node_modules/firebase-tools/lib/auth.js:178:12)
+    at refreshTokens (/usr/local/lib/node_modules/firebase-tools/lib/auth.js:607:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async getAccessToken (/usr/local/lib/node_modules/firebase-tools/lib/apiv2.js:53:18)
+    at async Client.addAuthHeader (/usr/local/lib/node_modules/firebase-tools/lib/apiv2.js:209:21)
+    at async Client.request (/usr/local/lib/node_modules/firebase-tools/lib/apiv2.js:156:34)
+    at async getProjectPage (/usr/local/lib/node_modules/firebase-tools/lib/management/projects.js:287:17)
+    at async getFirebaseProjectPage (/usr/local/lib/node_modules/firebase-tools/lib/management/projects.js:304:23)
+    at async listFirebaseProjects (/usr/local/lib/node_modules/firebase-tools/lib/management/projects.js:333:29)
+    at async Command.actionFn (/usr/local/lib/node_modules/firebase-tools/lib/commands/projects-list.js:51:20)
+[error] 
+[error] Error: Failed to list Firebase projects. See firebase-debug.log for more info.

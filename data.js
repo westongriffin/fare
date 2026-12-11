@@ -75,6 +75,8 @@
 
   window.FARE_DATA = {
     updated: 'December 2026',
+    // Firebase project holding anonymous real-price reports (city, service, price, model estimate, miles, hour).
+    firebaseProject: 'fare-b0fd7',
     // Google Maps browser key for address autocomplete. It is public by design: it only works from
     // https://fare.wes-griffin.com and only for Maps JavaScript + Places API (New). Empty = OpenStreetMap.
     googleKey: 'AIzaSyA0ETQLCk4c4GoTXpw8G9gfkTFR1rmszU8',

@@ -241,7 +241,44 @@
 
   // ---------- estimate ----------
   function money(n) { return '$' + (n < 10 ? n.toFixed(2) : Math.round(n)); }
-  function estimate(s, r, now, a, b) {
+  // ---------- shared learning: real prices riders entered, by metro (Firestore, anonymous) ----------
+  var FS = DATA.firebaseProject
+    ? 'https://firestore.googleapis.com/v1/projects/' + DATA.firebaseProject + '/databases/(default)/documents/metros/' : null;
+  function median(v) { v = v.slice().sort(function (x, y) { return x - y; }); var m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }
+  function community(metroKey) {
+    if (!FS) return Promise.resolve({});
+    var q = { structuredQuery: { from: [{ collectionId: 'prices' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 300 } };
+    var load = fetch(FS + metroKey + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q) })
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        var by = {}, cutoff = Date.now() - 90 * 864e5, out = {};
+        (Array.isArray(list) ? list : []).forEach(function (x) {
+          var f = x.document && x.document.fields; if (!f || !f.s) return;
+          var num = function (k) { return f[k] ? Number(f[k].doubleValue != null ? f[k].doubleValue : f[k].integerValue) : NaN; };
+          var live = num('live'), model = num('model');
+          if (!(live > 0 && model > 0) || new Date(f.ts.timestampValue).getTime() < cutoff) return;
+          var id = f.s.stringValue; (by[id] = by[id] || []);
+          if (by[id].length < 40) by[id].push(live / model);
+        });
+        Object.keys(by).forEach(function (id) {
+          if (by[id].length >= 3) out[id] = { factor: Math.min(1.8, Math.max(0.6, median(by[id]))), n: by[id].length };
+        });
+        return out;
+      }).catch(function () { return {}; });
+    var giveUp = new Promise(function (res) { setTimeout(function () { res({}); }, 2500); });
+    return Promise.race([load, giveUp]);
+  }
+  function report(row) {
+    if (!FS || !state.trip || !row.model || row.reported === row.live) return;
+    row.reported = row.live;
+    var body = { fields: {
+      s: { stringValue: row.s.id }, live: { doubleValue: row.live }, model: { doubleValue: Math.round(row.model * 100) / 100 },
+      mi: { doubleValue: Math.round(state.trip.miles * 10) / 10 }, h: { integerValue: String(new Date().getHours()) },
+      ts: { timestampValue: new Date().toISOString() } } };
+    fetch(FS + state.trip.metroKey + '/prices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {});
+  }
+
+  function estimate(s, r, now, a, b, adj) {
     var row = { s: s, link: linkFor(s, a, b) };
     if (s.areas && !(inAreas(a, s.areas) && inAreas(b, s.areas))) {
       row.off = inAreas(a, s.areas) ? 'Destination looks outside its service area' : 'Pickup looks outside its service area';
@@ -257,6 +294,8 @@
     var f = s.rate;
     var base = Math.max(f.min || 0, f.base + f.perMile * r.miles + f.perMin * rideMin + (f.fee || 0));
     base *= (s.mult || 1);
+    row.model = base; // our own formula, before any correction from riders' real prices
+    if (adj && adj[s.id]) { base *= adj[s.id].factor; row.adjN = adj[s.id].n; }
     var up = s.surges === false ? 0.08 : demand(now);
     row.lo = base * 0.92; row.hi = base * (1 + up); row.mid = base * (1 + up / 3);
     return row;
@@ -303,7 +342,7 @@
           var lv = document.createElement('span'); lv.className = 'livetag'; lv.textContent = 'Live price'; price.appendChild(lv);
         } else {
           price.textContent = x.lo == null ? 'See app' : x.lo === x.hi ? money(x.lo) : money(x.lo) + '–' + money(x.hi).slice(1);
-          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = 'Estimate'; price.appendChild(es); }
+          if (x.lo != null && x.s.kind !== 'transit') { var es = document.createElement('span'); es.className = 'esttag'; es.textContent = x.adjN ? 'Tuned by ' + x.adjN + ' real prices' : 'Estimate'; price.appendChild(es); }
         }
         sub.textContent = x.s.note || '';
         time.textContent = x.total != null
@@ -359,7 +398,7 @@
     var v = parseFloat($('live-input').value.replace(/[^0-9.]/g, ''));
     if (!(v > 0 && v < 2000)) { $('live-err').textContent = 'Enter the price in dollars, like 18.45'; return; }
     var r = rowById(state.asking);
-    if (r) { r.live = v; r.mid = v; r.lo = r.hi = v; }
+    if (r) { r.live = v; r.mid = v; r.lo = r.hi = v; report(r); }
     closeAsk(); render();
   });
   $('live-skip').addEventListener('click', closeAsk);
@@ -388,11 +427,13 @@
     if (km(a, b) < 0.15) { status('Pickup and destination are the same spot.', true); return; }
     if (km(a, b) > 400) { status('That\'s too far for a ride comparison (over 250 miles).', true); return; }
     status('Checking the route…'); $('go').disabled = true;
-    route(a, b).then(function (r) {
-      var now = new Date(), metro = findMetro(a);
+    var metro = findMetro(a), metroKey = metro ? slug(metro.name) : 'other';
+    Promise.all([route(a, b), community(metroKey)]).then(function (res) {
+      var r = res[0], adj = res[1], now = new Date();
       var services = (metro ? metro.services : DATA.fallback.services);
       setHero(metro);
-      state.rows = services.map(function (s) { return estimate(s, r, now, a, b); });
+      state.trip = { metroKey: metroKey, miles: r.miles };
+      state.rows = services.map(function (s) { return estimate(s, r, now, a, b, adj); });
       $('summary').innerHTML = '';
       var sm = $('summary');
       var strong = document.createElement('strong');

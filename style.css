@@ -109,7 +109,7 @@ footer strong { color: var(--text); }
 
 /* iPhone "Add to Home Screen" helper */
 #a2hs {
-  position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+  position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(34px + env(safe-area-inset-bottom));
   max-width: 440px; margin: 0 auto;
   background: #fff; border-radius: 22px; padding: 16px 18px;
   box-shadow: 0 20px 60px rgba(31,26,51,.35); border: 2px solid var(--hot);
@@ -154,3 +154,7 @@ a.ghost { color: var(--pink); text-decoration: none; }
 .price .livetag { background: var(--teal); }
 .footlogo { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--text); font-size: 15px; margin-bottom: 10px; }
 .footlogo img { width: 32px; height: 32px; border-radius: 8px; }
+
+/* arrow from the helper down to Safari's menu button, left of the address */
+.a2hs-arrow { position: absolute; left: calc(26vw - 26px); bottom: -24px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 20px solid var(--hot); filter: drop-shadow(0 3px 4px rgba(31,26,51,.3)); animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(7px); } }
