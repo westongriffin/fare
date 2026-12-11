@@ -55,6 +55,11 @@
     return { id: name.toLowerCase(), name: name, app: app, url: url, driverless: true, rate: null, wait: 8, areas: areas(a), note: note };
   }
 
+  function alto() {
+    return { id: 'alto', name: 'Alto', app: 'the Alto app', url: 'https://www.ridealto.com/', rate: null, wait: 12,
+      note: 'Employee drivers in company SUVs; usually priced above UberX' };
+  }
+
   function metro(name, lat, lon, u, l, t, tr, extra, note) {
     var s = [uber(u), lyft(l)].concat(extra || []);
     if (t) s.push(taxi(t));
@@ -70,6 +75,9 @@
 
   window.FARE_DATA = {
     updated: 'December 2026',
+    // Paste a Google Maps API key (Places API (New) + Maps JavaScript API enabled, restricted to
+    // this site's address) to switch the address boxes to Google autocomplete. Empty = OpenStreetMap.
+    googleKey: '',
     metros: [
       metro('San Francisco Bay Area', 37.60, -122.20, SF_U, [2.00, 1.50, 0.28, 2.50, 7.25], [4.15, 3.25, 0.65], ['Transit (Muni / BART)', 2.85],
         [waymo(SF_U, { areas: [[37.76, -122.44, 7], [37.62, -122.40, 8], [37.47, -122.21, 8], [37.34, -121.92, 11]] })],
@@ -97,9 +105,9 @@
       metro('Denver', 39.74, -104.99, DEN_U, [1.35, 1.10, 0.20, 2.20, 5.75], [3.50, 2.80, 0.40], ['Transit (RTD)', 2.75],
         [waymo(DEN_U)], 'Waymo in Denver is still waitlist-only.'),
       metro('Dallas–Fort Worth', 32.80, -96.95, DAL_U, [1.25, 1.05, 0.18, 2.15, 5.50], [3.00, 2.80, 0.40], ['Transit (DART)', 3.00],
-        [waymo(DAL_U), tesla(DAL_U)]),
+        [waymo(DAL_U), tesla(DAL_U), alto()]),
       metro('Houston', 29.76, -95.37, HOU_U, [1.22, 1.12, 0.18, 2.15, 5.45], [3.72, 2.97, 0.40], ['Transit (METRO)', 1.25],
-        [waymo(HOU_U, { areas: [[29.74, -95.38, 6.5]] }), tesla(HOU_U)]),
+        [waymo(HOU_U, { areas: [[29.74, -95.38, 6.5]] }), tesla(HOU_U), alto()]),
       metro('Las Vegas', 36.14, -115.17, LAS_U, [1.48, 1.22, 0.23, 2.30, 6.25], [5.50, 3.34, 0.54], ['Transit (RTC bus)', 2.00],
         [waymo(LAS_U, { areas: [[36.12, -115.17, 4.5]], rate: [9.49, 1.23, 0.45, 0, 9.49], note: 'Waitlist-only for now' }),
           seeApp('Zoox', 'the Zoox app', 'https://zoox.com/', [[36.13, -115.16, 5]], 'Fixed stops on the Strip and Downtown, 6am–3am; also matched through Uber')],

@@ -6,6 +6,43 @@
 
   $('data-date').textContent = 'Rates last reviewed ' + DATA.updated;
 
+  // ---------- photos ----------
+  var PHOTOS = window.FARE_PHOTOS || {};
+  var PHOTO_FOR = { uberx: 'uber', 'waymo-uber': 'waymo' };
+  function slug(s) { return s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
+  (function () {
+    var ul = $('photo-credits');
+    Object.keys(PHOTOS).forEach(function (k) {
+      var p = PHOTOS[k], li = document.createElement('li'), l = document.createElement('a');
+      l.href = p.page; l.target = '_blank'; l.rel = 'noopener';
+      l.textContent = k.replace(/^city-/, '').replace(/-/g, ' ') + ' — ' + p.by + ' (' + p.lic + ')';
+      li.appendChild(l); ul.appendChild(li);
+    });
+  })();
+  function setHero(metro) {
+    var key = metro ? 'city-' + slug(metro.name) : 'hero';
+    if (!PHOTOS[key]) key = 'hero';
+    var img = $('hero-img'), src = 'img/' + key + '.jpg';
+    if (img.getAttribute('src') === src) return;
+    var pre = new Image();
+    pre.onload = function () { img.style.opacity = 0; setTimeout(function () { img.src = src; img.style.opacity = 1; }, 250); };
+    pre.src = src;
+  }
+
+  // ---------- iPhone "Add to Home Screen" helper (first visit only) ----------
+  (function () {
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var installed = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var seen = false;
+    try { seen = localStorage.getItem('fare-a2hs') === '1'; } catch (e) {}
+    if (!ios || installed || seen) return;
+    var box = $('a2hs');
+    setTimeout(function () { box.hidden = false; }, 1200);
+    try { localStorage.setItem('fare-a2hs', '1'); } catch (e) {}
+    $('a2hs-close').addEventListener('click', function () { box.hidden = true; });
+  })();
+
   // ---------- geo helpers ----------
   function km(a, b) {
     var R = 6371, rad = Math.PI / 180;
@@ -34,7 +71,7 @@
     [p.city || p.town || p.village || p.county, p.state].forEach(function (x) { if (x && bits.indexOf(x) < 0 && x !== line1) bits.push(x); });
     return { title: line1 || bits.shift() || 'Unnamed place', sub: bits.join(', ') };
   }
-  function search(q, cb) {
+  function searchOSM(q, cb) {
     var url = 'https://photon.komoot.io/api/?limit=6&lang=en&q=' + encodeURIComponent(q);
     var bias = state.from || state.here;
     if (bias) url += '&lat=' + bias.lat.toFixed(3) + '&lon=' + bias.lon.toFixed(3);
@@ -46,13 +83,55 @@
     }).catch(function () { cb([]); });
   }
 
+  // ---------- places (Google, only when DATA.googleKey is set) ----------
+  var gPlaces = null, gToken = null;
+  if (DATA.googleKey) {
+    window.__fareGoogle = function () {
+      google.maps.importLibrary('places').then(function (lib) { gPlaces = lib; });
+    };
+    var gs = document.createElement('script');
+    gs.async = true;
+    gs.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(DATA.googleKey) + '&loading=async&v=weekly&callback=__fareGoogle';
+    document.head.appendChild(gs);
+    $('credit-places').textContent = 'Places by Google';
+  }
+  function searchGoogle(q, cb) {
+    if (!gToken) gToken = new gPlaces.AutocompleteSessionToken();
+    var req = { input: q, sessionToken: gToken, includedRegionCodes: ['us'] };
+    var bias = state.from || state.here;
+    if (bias) req.locationBias = { center: { lat: bias.lat, lng: bias.lon }, radius: 50000 };
+    gPlaces.AutocompleteSuggestion.fetchAutocompleteSuggestions(req).then(function (res) {
+      cb((res.suggestions || []).filter(function (s) { return s.placePrediction; }).slice(0, 6).map(function (s) {
+        var p = s.placePrediction;
+        return {
+          title: p.mainText ? p.mainText.text : p.text.text,
+          sub: p.secondaryText ? p.secondaryText.text : '',
+          resolve: function (done) {
+            var place = p.toPlace();
+            place.fetchFields({ fields: ['location'] }).then(function () {
+              gToken = null;
+              done({ lat: place.location.lat(), lon: place.location.lng() });
+            }).catch(function () { done(null); });
+          }
+        };
+      }));
+    }).catch(function () { searchOSM(q, cb); });
+  }
+  function search(q, cb) { (gPlaces ? searchGoogle : searchOSM)(q, cb); }
+
   function wire(key) {
     var input = $(key), list = $(key + '-list'), timer = 0, seq = 0, items = [], active = -1;
     function close() { list.hidden = true; list.innerHTML = ''; items = []; active = -1; }
     function pick(it) {
-      state[key] = { lat: it.lat, lon: it.lon, label: it.title };
+      if (!it) return;
       input.value = it.sub ? it.title + ', ' + it.sub : it.title;
-      close(); ready();
+      close();
+      function set(p) {
+        if (!p) { status('Couldn\'t look up that place — try another.', true); return; }
+        state[key] = { lat: p.lat, lon: p.lon, label: it.title };
+        ready();
+      }
+      if (it.resolve) it.resolve(set); else set(it);
       if (key === 'from') $('to').focus();
     }
     function render() {
@@ -200,7 +279,12 @@
     rows.forEach(function (x) {
       var li = document.createElement('li');
       var el = document.createElement(x.link ? 'a' : 'div');
-      el.className = 'ride' + (x.off ? ' off' : '');
+      el.className = 'ride' + (x.off ? ' off' : '') + (x === rows[0] && !x.off ? ' best' : '');
+      var pk = PHOTO_FOR[x.s.id] || x.s.id, pic;
+      if (PHOTOS[pk]) { pic = document.createElement('img'); pic.src = 'img/' + pk + '.jpg'; pic.alt = ''; pic.loading = 'lazy'; }
+      else { pic = document.createElement('div'); pic.textContent = x.s.name.charAt(0); }
+      pic.className = 'pic';
+      el.appendChild(pic);
       if (x.link) { el.href = x.link; el.target = '_blank'; el.rel = 'noopener'; }
       var name = document.createElement('div'); name.className = 'name'; name.textContent = x.s.name;
       function badge(cls, t) { var b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = t; name.appendChild(b); }
@@ -245,6 +329,7 @@
     route(a, b).then(function (r) {
       var now = new Date(), metro = findMetro(a);
       var services = (metro ? metro.services : DATA.fallback.services);
+      setHero(metro);
       state.rows = services.map(function (s) { return estimate(s, r, now, a, b); });
       $('summary').innerHTML = '';
       var sm = $('summary');
