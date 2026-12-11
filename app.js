@@ -117,7 +117,7 @@
             var place = p.toPlace();
             place.fetchFields({ fields: ['location'] }).then(function () {
               gToken = null;
-              done({ lat: place.location.lat(), lon: place.location.lng() });
+              done({ lat: place.location.lat(), lon: place.location.lng(), placeId: p.placeId || place.id || '' });
             }).catch(function () { done(null); });
           }
         };
@@ -135,7 +135,9 @@
       close();
       function set(p) {
         if (!p) { status('Couldn\'t look up that place. Try another.', true); return; }
-        state[key] = { lat: p.lat, lon: p.lon, label: it.title };
+        // keep the place's identity (name, address, Google place id), not just its coordinates,
+        // so other apps open the exact venue instead of whatever is nearest the pin
+        state[key] = { lat: p.lat, lon: p.lon, label: it.title, sub: it.sub || '', placeId: p.placeId || '' };
         ready();
       }
       if (it.resolve) it.resolve(set); else set(it);
@@ -271,7 +273,12 @@
   function q(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
   var LINKS = {
     uber: function (a, b) {
-      function loc(p) { return JSON.stringify({ latitude: p.lat, longitude: p.lon, addressLine1: p.label }); }
+      function loc(p) {
+        var o = { latitude: p.lat, longitude: p.lon, addressLine1: p.label };
+        if (p.sub) o.addressLine2 = p.sub;
+        if (p.placeId) { o.id = p.placeId; o.provider = 'google_places'; o.source = 'SEARCH'; }
+        return JSON.stringify(o);
+      }
       return 'https://m.uber.com/looking?pickup=' + encodeURIComponent(loc(a)) + '&drop%5B0%5D=' + encodeURIComponent(loc(b));
     },
     lyft: function (a, b) {
@@ -282,7 +289,11 @@
       });
     },
     transit: function (a, b) {
-      return 'https://www.google.com/maps/dir/?' + q({ api: 1, origin: a.lat + ',' + a.lon, destination: b.lat + ',' + b.lon, travelmode: 'transit' });
+      function name(p) { return p.sub ? p.label + ', ' + p.sub : (p.placeId ? p.label : p.lat + ',' + p.lon); }
+      var o = { api: 1, origin: name(a), destination: name(b), travelmode: 'transit' };
+      if (a.placeId) o.origin_place_id = a.placeId;
+      if (b.placeId) o.destination_place_id = b.placeId;
+      return 'https://www.google.com/maps/dir/?' + q(o);
     }
   };
   function linkFor(s, a, b) {
@@ -500,7 +511,7 @@
   function rememberTrip() {
     if (!state.trip || !state.from || !state.to) return;
     var key = tripKey(state.from, state.to), h = loadHist().filter(function (t) { return t.key !== key; });
-    function spot(p, id) { return { lat: p.lat, lon: p.lon, label: p.label, text: $(id).value }; }
+    function spot(p, id) { return { lat: p.lat, lon: p.lon, label: p.label, sub: p.sub || '', placeId: p.placeId || '', text: $(id).value }; }
     var old = loadHist().filter(function (t) { return t.key === key; })[0];
     var opts = state.rows.filter(function (x) { return !x.off && x.mid != null && x.s.kind !== 'transit'; })
       .map(function (x) { return { id: x.s.id, name: x.s.name, price: priceText(x) }; });
@@ -521,8 +532,8 @@
       sub.textContent = when + ' · ' + t.miles + ' mi' + (t.best ? ' · cheapest ' + t.best.name + ' ' + t.best.price + (t.best.live ? ' (live)' : '') : '');
       b.appendChild(top); b.appendChild(sub);
       b.addEventListener('click', function () {
-        state.from = { lat: t.from.lat, lon: t.from.lon, label: t.from.label };
-        state.to = { lat: t.to.lat, lon: t.to.lon, label: t.to.label };
+        state.from = { lat: t.from.lat, lon: t.from.lon, label: t.from.label, sub: t.from.sub || '', placeId: t.from.placeId || '' };
+        state.to = { lat: t.to.lat, lon: t.to.lon, label: t.to.label, sub: t.to.sub || '', placeId: t.to.placeId || '' };
         $('from').value = t.from.text || t.from.label; $('to').value = t.to.text || t.to.label;
         ready();
         window.scrollTo({ top: 0, behavior: 'smooth' });
